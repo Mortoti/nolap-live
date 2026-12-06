@@ -1,55 +1,39 @@
-# NOLAP Live: live class server
+# NOLAP Live server
 
-This server runs [LiveKit](https://github.com/livekit/livekit), the open-source video server behind NOLAP Classroom's
-live classes. It runs LiveKit's official Docker image, with Caddy in front for HTTPS.
+## Server needs
 
-| Address | What it does |
-|---|---|
-| `live.nolaptech.com` | The live class server (the classroom connects here) |
-| `turn.nolaptech.com` | A relay for students on strict school or office Wi-Fi |
+- Ubuntu 22.04 or 24.04, 4 vCPU, 8 GB RAM, public IPv4
+- Ports 80 and 443 free
+- Open from the internet: TCP 80, 443, 7881 and UDP 3478, 50000–60000
 
-## What the server needs
+## Steps
 
-- Ubuntu 22.04 or 24.04
-- At least 4 vCPU and 8 GB RAM (enough for about 100 students at once)
-- A public IPv4 address
-- Nothing else already using ports 80 and 443
-- These ports open from the internet:
-  - TCP: 80, 443, 7881
-  - UDP: 3478, 50000–60000
+1. Send me the server's public IP address. Wait until I tell you the DNS is done.
 
-## Setup
+2. Copy `setup.sh` to the server and run:
 
-**1. Point the addresses at the server.** In the DNS settings for nolaptech.com, add two A records with the server's
-IPv4 address:
+   ```bash
+   sed -i 's/\r$//' setup.sh && sudo bash setup.sh
+   ```
 
-| Type | Name | Value |
-|---|---|---|
-| A | live | the server's IPv4 |
-| A | turn | the server's IPv4 |
+3. Check both `caddy` and `livekit` say "Up":
 
-**2. Run the setup on the server**, choosing one:
+   ```bash
+   cd /opt/livekit && sudo docker compose ps
+   ```
 
-- An existing server: copy `setup.sh` to it and run `sudo bash setup.sh`
-- A new cloud server (Hetzner and others): paste all of `cloud-init.yaml` into the "Cloud config" box when you create
-  it
+4. Open https://live.nolaptech.com in a browser. It should show "OK".
 
-This installs Docker, starts LiveKit and Caddy, and gets the HTTPS certificates by itself once the DNS records work.
+5. Get the keys and send them to me **privately**:
 
-**3. Get the keys for the classroom.** On the server, run `sudo cat /root/railway-settings.txt`. It shows three lines:
-`LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`. The key and secret are made on the server and are never
-stored in this repo. Send them privately to the person who manages Railway, who pastes them into Railway → web →
-Variables.
+   ```bash
+   sudo cat /root/railway-settings.txt
+   ```
 
-**4. Check it's running.** Run `cd /opt/livekit && sudo docker compose ps`. Both `caddy` and `livekit` should say "Up".
-To see the logs: `sudo docker compose logs --tail 50`
+## If something is wrong
 
-Opening https://live.nolaptech.com in a browser should show "OK".
+```bash
+cd /opt/livekit && sudo docker compose logs --tail 50
+```
 
-## Good to know
-
-- Attendance: LiveKit tells the classroom who joined and left (webhook to
-  `https://classroom.nolaptech.com/classes/live/webhook/`), signed with the same key.
-- Restart: `cd /opt/livekit && sudo docker compose restart`
-- Backup plan: keep the old LiveKit Cloud keys. Putting them back in Railway switches live classes back within a
-  minute.
+Send me the output. To restart: `cd /opt/livekit && sudo docker compose restart`
